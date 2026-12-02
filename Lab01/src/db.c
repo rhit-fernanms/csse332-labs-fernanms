@@ -27,7 +27,9 @@ node_mk_node(struct oo_node *node)
 void
 node_rm_node(struct oo_node *node)
 {
-  // TODO: Add your code here...
+  node->prev->next = node->next;
+  node->next->prev = node->prev;
+  node_mk_node(node);
 }
 
 // This is a helper function, feel free to keep it here or remove it if you do
@@ -47,7 +49,7 @@ _node_add(struct oo_node *left, struct oo_node *node)
 void
 node_add_tail(struct oo_node *head, struct oo_node *node)
 {
-  // TODO: Add your code here..
+  _node_add(head->prev, node);
 }
 
 /**
@@ -56,7 +58,7 @@ node_add_tail(struct oo_node *head, struct oo_node *node)
 void
 node_add_head(struct oo_node *head, struct oo_node *node)
 {
-  // TODO: Add your code here..
+  _node_add(head, node);
 }
 
 /**
@@ -83,7 +85,8 @@ node_to_dbulong(struct oo_node *node)
 void
 db_add_record(struct db *db, struct oo_node *node)
 {
-  // TODO: Add your code here...
+  node_add_tail(&(db->head), node);
+  db->rcount++;
 }
 
 /**
@@ -113,25 +116,25 @@ mk_db(const char *name, int rtype)
 char *
 join_str_db(struct db *db)
 {
-  struct oo_node *n;
+  // struct oo_node *n;
   struct db_string *s;
   char *r = 0, *p = 0;
   size_t len = 0;
 
-  for(n = db->head.next; n != &db->head; n = n->next) {
+  for(struct oo_node* n = db->head.next; n != &db->head; n = n->next) {
     s = node_to_dbstr(n);
     len += strlen(s->str) + 1;
   }
 
-  r = malloc(len + 1);
+  r = malloc(len);
   p = r;
-  for(n = db->head.next; n != &db->head; n = n->next) {
+  for(struct oo_node* n = db->head.next; n != &db->head; n = n->next) {
     s = node_to_dbstr(n);
     strcpy(p, s->str);
     p += strlen(s->str);
     *p++ = ' ';
   }
-  *p = 0;
+  *(p-1) = 0; // originally = 0;
 
   return r;
 }
@@ -142,5 +145,19 @@ join_str_db(struct db *db)
 int
 searching_seek_and_destroy(struct db *db, unsigned long value)
 {
-  // TODO: Add your code here....
+  struct db_ulong *u;
+  struct oo_node* next;
+  int c = 0;
+
+  for(struct oo_node* n = db->head.next; n != &db->head; n = next) {
+    u = node_to_dbulong(n);
+    next = n->next;
+    if (u->value == value) {
+      node_rm_node(n);
+      db->rcount--;
+      c++;
+    }
+  }
+
+  return c;
 }

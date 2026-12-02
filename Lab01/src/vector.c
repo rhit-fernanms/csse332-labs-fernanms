@@ -45,7 +45,8 @@ vec_new()
 void
 vec_free(struct vector *vec)
 {
-  // TODO: Add your code here...
+  free(vec->data);
+  free(vec);
 }
 
 static void
@@ -65,10 +66,12 @@ __vec_realloc(struct vector *vec)
 void
 vec_push_back(struct vector *vec, unsigned int elem)
 {
-  // TODO: Add your code here...
-  //  Please remove this line, it is used to silence compiler errors before
-  //  starting.
-  (void)__vec_realloc(0);
+  if (vec->len == vec->cap) {
+    __vec_realloc(vec);
+  }
+
+  vec->data[vec->len] = elem;
+  vec->len++;
 }
 
 /**
@@ -81,8 +84,8 @@ vec_pop_back(struct vector *vec)
     return (unsigned int)-1; // doesn't matter what we return.
   }
 
-  // TODO: Add your code here....
-  return 0;
+  vec->len--;
+  return vec->data[vec->len];
 }
 
 /**
@@ -95,8 +98,7 @@ vec_elem_at(struct vector *vec, unsigned int i)
     return (unsigned int)-1; // doesn't matter what we return.
   }
 
-  // TODO: Add your code here...
-  return 0;
+  return vec->data[i];
 }
 
 /**
@@ -109,6 +111,6 @@ vec_set_at(struct vector *vec, unsigned int i, unsigned int elem)
     return -1;
   }
 
-  // TODO: Add your code here...
-  return -1;
+  vec->data[i] = elem;
+  return 0;
 }

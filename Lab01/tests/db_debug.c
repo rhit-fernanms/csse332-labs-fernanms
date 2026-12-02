@@ -17,6 +17,9 @@ main(int argc, char **argv)
   // Add any code you'd like to test out independently here. It will be
   // compiled and built into %_debug.run that you can load into gdb.
   printf("TODO: Add db debug code here if needed...\n");
+  struct oo_node n;
+  node_mk_node(&n);
+  node_rm_node(&n);
 
   return EXIT_SUCCESS;
 }
