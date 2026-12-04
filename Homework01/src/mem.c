@@ -3,8 +3,8 @@
  *
  * Implementation of the memory area with several types.
  *
- * @author <Your name>
- * @date   <Date last modified>
+ * @author Mateo Fernandez-Tyson
+ * @date   12/3/2026
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,8 +21,19 @@
 void *
 getmem(int nc, int ni)
 {
-  // TODO: Add your code here...
-  return 0;
+  size_t size = nc * sizeof(char) + ni * sizeof(int) + HLEN; // Add space for header
+  // Size to nearest multiple of 4
+  if (size % 4 != 0)
+    size += 4 - size % 4;
+  
+  // Allocate area
+  void* p = malloc(size);
+
+  // Populate header with number of characters followed by number of integers
+  *(int*)p = nc;
+  *((int*)p + 1) = ni;
+
+  return p;
 }
 
 /**
@@ -31,7 +42,7 @@ getmem(int nc, int ni)
 void
 freemem(void *mem)
 {
-  // TODO: Add your code here...
+  free(mem);
 }
 
 /**
@@ -40,8 +51,7 @@ freemem(void *mem)
 int
 getnc(void *mem)
 {
-  // TODO: Add your code here...
-  return -1;
+  return *(int*)mem;
 }
 
 /**
@@ -50,8 +60,7 @@ getnc(void *mem)
 int
 getni(void *mem)
 {
-  // TODO: Add your code here...
-  return -1;
+  return *((int*)mem + 1);
 }
 
 /**
@@ -60,8 +69,7 @@ getni(void *mem)
 char *
 getstr(void *mem)
 {
-  // TODO: Add your code here...
-  return 0;
+  return (char*)mem + 8; // First section after 8-byte header
 }
 
 /**
@@ -70,8 +78,13 @@ getstr(void *mem)
 int *
 getintptr(void *mem)
 {
-  // TODO: Add your code here...
-  return 0;
+  int nc = *(int*)mem;
+  int ni = *((int*)mem + 1);
+  
+  if (ni == 0) return 0;
+  else {
+    return (int*)mem + 2 + nc;
+  }
 }
 
 /**
@@ -80,8 +93,14 @@ getintptr(void *mem)
 int
 getint_at(void *mem, int idx, int *res)
 {
-  // TODO: Add your code here...
-  return -1;
+  int ni = *((int*)mem + 1);
+
+  if (idx < 0 || idx >= ni) return -1;
+  
+  int* int_mem = getintptr(mem);
+  *res = *(int_mem + idx);
+
+  return 0;
 }
 
 /**
@@ -90,8 +109,14 @@ getint_at(void *mem, int idx, int *res)
 int
 setint_at(void *mem, int idx, int val)
 {
-  // TODO: Add your code here...
-  return -1;
+  int ni = *((int*)mem + 1);
+
+  if (idx < 0 || idx >= ni) return -1;
+  
+  int* int_mem = getintptr(mem);
+  *(int_mem + idx) = val;
+
+  return 0;
 }
 
 /**
@@ -100,6 +125,16 @@ setint_at(void *mem, int idx, int val)
 size_t
 cpstr(void *mem, const char *str, size_t len)
 {
-  // TODO: Add your code here...
-  return 0;
+  int nc = *(int*)mem;
+  
+  if (len >= nc) {
+    memcpy(mem + 8, str, nc - 1);
+    memcpy(mem + 8 + nc - 1, "", 1);
+    return nc;
+  }
+  else {
+    memcpy(mem + 8, str, len);
+    memcpy(mem + 8 + len, "", 1);
+    return len + 1;
+  }
 }
