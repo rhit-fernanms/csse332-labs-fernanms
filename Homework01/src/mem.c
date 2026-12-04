@@ -21,19 +21,20 @@
 void *
 getmem(int nc, int ni)
 {
-  size_t size = nc * sizeof(char) + ni * sizeof(int) + HLEN; // Add space for header
+  size_t size = nc * sizeof(char) + ni * sizeof(int);
   // Size to nearest multiple of 4
   if (size % 4 != 0)
     size += 4 - size % 4;
   
   // Allocate area
-  void* p = malloc(size);
+  void* p = malloc(size + HLEN); // Add 2 bytes for hidden header
 
-  // Populate header with number of characters followed by number of integers
+  // Populate header with nc and ni
   *(int*)p = nc;
   *((int*)p + 1) = ni;
 
-  return p;
+  // Give only the data portion
+  return p + 8;
 }
 
 /**
@@ -42,7 +43,7 @@ getmem(int nc, int ni)
 void
 freemem(void *mem)
 {
-  free(mem);
+  free(mem - 8);
 }
 
 /**
@@ -51,7 +52,7 @@ freemem(void *mem)
 int
 getnc(void *mem)
 {
-  return *(int*)mem;
+  return *((int*)mem - 2);
 }
 
 /**
@@ -60,7 +61,7 @@ getnc(void *mem)
 int
 getni(void *mem)
 {
-  return *((int*)mem + 1);
+  return *((int*)mem - 1);
 }
 
 /**
@@ -69,7 +70,7 @@ getni(void *mem)
 char *
 getstr(void *mem)
 {
-  return (char*)mem + 8; // First section after 8-byte header
+  return (char*)mem; // First section after 8-byte header
 }
 
 /**
@@ -78,12 +79,12 @@ getstr(void *mem)
 int *
 getintptr(void *mem)
 {
-  int nc = *(int*)mem;
-  int ni = *((int*)mem + 1);
+  int nc = *((int*)mem - 2);
+  int ni = *((int*)mem - 1);
   
   if (ni == 0) return 0;
   else {
-    return (int*)mem + 2 + nc;
+    return (int*)mem + nc;
   }
 }
 
@@ -93,7 +94,7 @@ getintptr(void *mem)
 int
 getint_at(void *mem, int idx, int *res)
 {
-  int ni = *((int*)mem + 1);
+  int ni = *((int*)mem - 1);
 
   if (idx < 0 || idx >= ni) return -1;
   
@@ -109,7 +110,7 @@ getint_at(void *mem, int idx, int *res)
 int
 setint_at(void *mem, int idx, int val)
 {
-  int ni = *((int*)mem + 1);
+  int ni = *((int*)mem - 1);
 
   if (idx < 0 || idx >= ni) return -1;
   
@@ -125,16 +126,16 @@ setint_at(void *mem, int idx, int val)
 size_t
 cpstr(void *mem, const char *str, size_t len)
 {
-  int nc = *(int*)mem;
+  int nc = *((int*)mem - 2);
   
   if (len >= nc) {
-    memcpy(mem + 8, str, nc - 1);
-    memcpy(mem + 8 + nc - 1, "", 1);
+    memcpy(mem, str, nc - 1);
+    memcpy(mem + nc - 1, "", 1);
     return nc;
   }
   else {
-    memcpy(mem + 8, str, len);
-    memcpy(mem + 8 + len, "", 1);
+    memcpy(mem, str, len);
+    memcpy(mem + len, "", 1);
     return len + 1;
   }
 }
